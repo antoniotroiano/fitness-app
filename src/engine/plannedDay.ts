@@ -3,6 +3,7 @@ import { isStalled, previousSets, sessionPerformance, suggestExplained, type Rep
 import { exerciseTargets, failureSetIndex, isSkipped, plannedSets, setRir, weekPlan, weekSetTargets, type WeekPlan } from './periodization'
 import { effectiveMode, freshnessFor, intensityOf, resolveWarmup, type WarmupContext, type WarmupSet } from './warmup'
 import { restCategory } from './rest'
+import { scaleFor } from './weightScale'
 import type { ExerciseOverride, Settings, WeightEntry } from '../types'
 import { bodyLoadOf, bodyweightAt, withBodyLoad } from './bodyweight'
 import { daysBetween } from '../utils/dates'
@@ -45,7 +46,7 @@ export function deloadSessionOf(program?: Pick<Program, 'id' | 'config'>): (s: S
 export function plannedDay(
   day: WorkoutDay, plan: WeekPlan, sessions: Session[],
   lookup: (id: string) => Exercise | undefined,
-  warmup: Pick<Settings, 'warmupMode' | 'warmupSchemes'> & Partial<Pick<Settings, 'weightUnit' | 'progressionTarget' | 'weightMatch' | 'expandRange' | 'hardSetFirst'>>, overrides: Record<string, ExerciseOverride> = {},
+  warmup: Pick<Settings, 'warmupMode' | 'warmupSchemes'> & Partial<Pick<Settings, 'weightUnit' | 'progressionTarget' | 'weightMatch' | 'expandRange' | 'hardSetFirst' | 'machineStep' | 'cableStep'>>, overrides: Record<string, ExerciseOverride> = {},
   /** Deload-Einheiten zählen nicht für die Plateau-Erkennung */
   isDeloadSession: (s: Session) => boolean = () => false,
   /** Heutiges Datum (yyyy-mm-dd): lange Trainingspausen senken den Vorschlag */
@@ -71,10 +72,11 @@ export function plannedDay(
     const { range, rir } = exerciseTargets(pe, plan, index, time, ex.compound)
     const lastDate = sessions.filter((s) => s.exercises.some((e) => e.exerciseId === pe.exerciseId)).reduce((d, s) => (s.date > d ? s.date : d), '')
     const daysSince = today && lastDate ? daysBetween(lastDate, today) : undefined
-    const sets = ex.cardio ? 1 : plannedSets(pe, plan)
+    const sets = ex.cardio ? 1 : plannedSets(pe, plan, ex.compound)
     const ov = overrides[pe.exerciseId]
+    const scale = scaleFor(ex.equipment, ov?.weightScale, warmup)
     const sug: Suggestion = ex.cardio ? { weight: null, reps: 0 } : suggestExplained({
-      range, targetRir: rir, equipment: ex.equipment, last: previous.work, bodyLoad, lastBodyLoad: bodyLoad > 0 ? loadOn(lastDate) : undefined, stalled: !ex.assisted && !time && isStalled(e1rms), assisted: ex.assisted, metric: ex.metric, unit: warmup.weightUnit, scale: ov?.weightScale, daysSince,
+      range, targetRir: rir, equipment: ex.equipment, last: previous.work, bodyLoad, lastBodyLoad: bodyLoad > 0 ? loadOn(lastDate) : undefined, stalled: !ex.assisted && !time && isStalled(e1rms), assisted: ex.assisted, metric: ex.metric, unit: warmup.weightUnit, scale, daysSince,
       target: warmup.progressionTarget, weightMatch: warmup.weightMatch, expandRange: warmup.expandRange,
     })
     const warmupMode = ex.cardio || time ? 'none' : effectiveMode(ov?.warmupMode, warmup.warmupMode)
@@ -83,7 +85,7 @@ export function plannedDay(
       freshness: freshnessFor(ids, index, lookup), intensity: intensityOf(sug.reps || range.min, rir),
     }
     const scheme = ov?.warmupScheme ?? warmup.warmupSchemes[restCategory(ex)]
-    const warmups = resolveWarmup({ mode: warmupMode, scheme, ctx: warmupCtx, workWeight: sug.weight, unit: warmup.weightUnit, scale: ov?.weightScale })
+    const warmups = resolveWarmup({ mode: warmupMode, scheme, ctx: warmupCtx, workWeight: sug.weight, unit: warmup.weightUnit, scale })
     // Letzte Arbeitswoche: der letzte Satz geht bis zum Versagen (RIR 0) und misst die Leistung für den nächsten Block
     const failureLast = !!plan.failureLastSet && !ex.cardio && !time
     const hardFirst = !!warmup.hardSetFirst

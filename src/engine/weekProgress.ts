@@ -48,7 +48,7 @@ export function weekProgress(
     for (const pe of day.exercises) {
       const ex = lookup(pe.exerciseId)
       if (!ex || ex.cardio || isSkipped(pe, plan)) continue
-      const planned = setsInWeek(pe, plan)
+      const planned = setsInWeek(pe, plan, ex.compound)
       const logged = all
         ? pool.get(pe.exerciseId) ?? 0
         : session?.exercises.find((e) => e.exerciseId === pe.exerciseId)?.sets.filter((x) => !x.warmup && !x.segment).length ?? 0

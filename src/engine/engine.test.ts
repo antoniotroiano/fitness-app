@@ -10,7 +10,7 @@ import {
   DEFAULT_WARMUP_SCHEMES, collapsedWarmups, dedupeWarmups, effectiveMode, freshnessFor, intensityOf, isFirstForMuscle, resolveWarmup, smartSteps, stepsToSets,
   type WarmupContext,
 } from './warmup'
-import { effectiveStep, floorToScale, scaleFromSegments, snapToScale, stepDown, stepUp } from './weightScale'
+import { effectiveStep, floorToScale, scaleFromSegments, snapToScale, stepDown, stepUp, scaleFor } from './weightScale'
 import type { MuscleId, WeightScale } from '../types'
 import { volumeFactor, exerciseValue, noLoadStats, setVolume } from './stats'
 import { migrateExercise, migrateFocus, migrateMuscles } from '../data/muscleMigration'
@@ -991,6 +991,18 @@ describe('Wochensprung', () => {
   })
 })
 
+describe('scaleFor (Standard-Schritte für Maschine und Kabelzug)', () => {
+  const s = { machineStep: 5, cableStep: 5, weightUnit: 'kg' as const }
+  it('5-kg-Raster, eigene Gerätegewichte haben Vorrang, andere Geräte und lb bleiben', () => {
+    expect(snapToScale(27.4, scaleFor('machine', undefined, s)!)).toBe(25)
+    expect(snapToScale(1, scaleFor('cable', undefined, s)!)).toBe(5)
+    const own = { kind: 'range' as const, min: 5, max: 85, step: 8 }
+    expect(scaleFor('machine', own, s)).toBe(own)
+    expect(scaleFor('barbell', undefined, s)).toBeUndefined()
+    expect(scaleFor('machine', undefined, { ...s, weightUnit: 'lb' })).toBeUndefined()
+  })
+})
+
 describe('adaptNextSets (Folgesätze mit Ermüdung)', () => {
   const plan = { planWeight: 100, planReps: 8, planRir: 3 }
   const one = [{ planWeight: 100, rir: 3 }]
@@ -1005,6 +1017,13 @@ describe('adaptNextSets (Folgesätze mit Ermüdung)', () => {
   it('schwerer als geplant: weniger Wdh., unter dem Bereich leichter (höchstens −10 %)', () => {
     expect(adaptNextSets({ weight: 100, reps: 8, rir: 1, ...plan }, one, r610, 'barbell')).toEqual([{ weight: 100, reps: 5 }])
     expect(adaptNextSets({ weight: 100, reps: 8, rir: 1, ...plan }, one, { min: 8, max: 10 }, 'barbell')).toEqual([{ weight: 95, reps: 7 }])
+  })
+  it('anderes Gewicht als geplant: Folgesätze übernehmen es, auch wenn das e1RM zum Plan passt', () => {
+    const two = [{ planWeight: 45, rir: 2 }, { planWeight: 45, rir: 2 }]
+    expect(adaptNextSets({ weight: 40, reps: 14, rir: 2, planWeight: 45, planReps: 7, planRir: 2 }, two, r610, 'machine'))
+      .toEqual([{ weight: 40, reps: 13 }, { weight: 40, reps: 12 }])
+    expect(adaptNextSets({ weight: 35, reps: 13, rir: 0, planWeight: 45, planReps: 5, planRir: 2 }, two, { min: 4, max: 6 }, 'machine'))
+      .toEqual([{ weight: 35, reps: 10 }, { weight: 35, reps: 9 }])
   })
   it('Kalibrierung ohne Verlauf: 40 kg × 11 bei RIR 1 → 40 kg × 9, nicht 45 × 4', () => {
     const done = { weight: 40, reps: 11, rir: 1, planWeight: null, planReps: 10, planRir: 1 }
@@ -2914,5 +2933,23 @@ describe('release', () => {
   })
   it('Erstinstallation zeigt nichts', () => {
     expect(changesSince(log, undefined, '0.3.0')).toEqual([])
+  })
+})
+
+describe('Generator: Isolationsübungen', () => {
+  it('Spitzenwoche: Isolation höchstens 3, Verbund wächst weiter, eigene höhere Basis bleibt', () => {
+    const peak = { isDeload: false, repShift: 0, rirDelta: 0, setsFactor: 1.25, weekInBlock: 3, week: 3, blockPos: 3 }
+    expect([2, 3, 5].map((n) => effectiveSets(n, peak, false))).toEqual([3, 3, 5])
+    expect(effectiveSets(3, peak)).toBe(4)
+  })
+  const run = (time: 'u20' | '40-60' | '60-90' | 'o120', days: number, focus: Record<string, 'high'>) => generate({ name: 'x', icon: 'workouts', color: '#000', mode: 'auto', goal: 'hypertrophy', days, split: 'none', time, experience: 'advanced', repScheme: 'undulating', deload: true, focus }, EXERCISES).program
+  const isolation = (p: ReturnType<typeof run>) => p.days.flatMap((d) => d.exercises).filter((e) => !EXERCISES.find((x) => x.id === e.exerciseId)!.compound)
+  it('bekommen 2 oder 3 Basissätze, nie mehr', () => {
+    for (const time of ['u20', '40-60', '60-90', 'o120'] as const) for (const days of [2, 3, 4, 6]) {
+      for (const p of isolation(run(time, days, { chest: 'high', biceps: 'high' }))) expect([2, 3]).toContain(p.sets)
+    }
+  })
+  it('mit viel Zeit und Fokus gibt es auch 3 Sätze', () => {
+    expect(isolation(run('o120', 3, { biceps: 'high' })).some((p) => p.sets === 3)).toBe(true)
   })
 })

@@ -10,6 +10,7 @@ import {
 import { canFreeSlot, moveSessionToDate, sessionTime, setSessionDuration, setSessionStartTime } from '../../engine/history'
 import { bodyLoadOf, bodyweightAt } from '../../engine/bodyweight'
 import { loadSteps, previousSets } from '../../engine/progression'
+import { scaleFor } from '../../engine/weightScale'
 import { nextSegment } from '../../engine/setTypes'
 import { weekLabel, weekOptions } from '../../engine/weekCycle'
 import { displayToKg, kgToDisplay } from '../../utils/units'
@@ -120,7 +121,7 @@ function SessionEditor({ session }: { session: Session }) {
     if (t === 'work') { typed({ type: 'work', failure: undefined, rir: row.type === 'warmup' || row.failure ? '' : row.rir }); return }
     if (t === 'failure') { typed({ type: 'work', failure: true, rir: '0' }); return }
     const kind = t === 'addSegment' ? (row.type === 'myo' ? 'myo' : 'drop') : t
-    const { snap } = loadSteps(ex.equipment, wl, overrides[exId]?.weightScale)
+    const { snap } = loadSteps(ex.equipment, wl, scaleFor(ex.equipment, overrides[exId]?.weightScale, settings))
     setRows(exId, (rs) => {
       let end = rs.findIndex((r) => r.id === rowId)
       if (end < 0) return rs

@@ -147,9 +147,9 @@ export function weekOverride(pe: Partial<Pick<PlannedExercise, 'weeks'>>, plan: 
 }
 
 /** Sätze einer Übung in einer Woche (eigenes Wochenziel oder aus dem Wochenplan) */
-export function plannedSets(pe: Pick<PlannedExercise, 'sets'> & Partial<Pick<PlannedExercise, 'weeks'>>, plan: WeekPlan): number {
+export function plannedSets(pe: Pick<PlannedExercise, 'sets'> & Partial<Pick<PlannedExercise, 'weeks'>>, plan: WeekPlan, compound = true): number {
   const o = weekOverride(pe, plan)
-  return o?.setTargets?.length || o?.sets || effectiveSets(pe.sets, plan)
+  return o?.setTargets?.length || o?.sets || effectiveSets(pe.sets, plan, compound)
 }
 
 /** Eigene Ziele je Satz dieser Woche (undefined = keine) */
@@ -260,8 +260,12 @@ export function baseRir(exp: Experience): number {
   return { none: 3, beginner: 3, intermediate: 2, advanced: 1 }[exp]
 }
 
-export function effectiveSets(base: number, plan: WeekPlan): number {
-  return Math.max(1, Math.round(base * plan.setsFactor))
+/** Isolationsübungen wachsen in den Spitzenwochen höchstens bis hier (eigene höhere Basis bleibt erhalten) */
+const ISOLATION_PEAK_CAP = 3
+
+export function effectiveSets(base: number, plan: WeekPlan, compound = true): number {
+  const sets = Math.max(1, Math.round(base * plan.setsFactor))
+  return compound ? sets : Math.min(sets, Math.max(base, ISOLATION_PEAK_CAP))
 }
 
 export function effectiveRir(base: number, plan: WeekPlan): number {
@@ -318,7 +322,7 @@ export function weeklyOverview(
     const plan = weekPlan(config, week)
     const { range, rir } = exerciseTargets(pe, plan, index, isRepless(ex.metric), !!ex.compound)
     return {
-      week, isDeload: plan.isDeload, sets: ex.cardio ? 1 : plannedSets(pe, plan),
+      week, isDeload: plan.isDeload, sets: ex.cardio ? 1 : plannedSets(pe, plan, ex.compound ?? true),
       repMin: range.min, repMax: range.max, rir, failure: !!plan.failureLastSet && !ex.cardio && !isRepless(ex.metric),
       skipped: isSkipped(pe, plan), edited: !!pe.weeks?.[`b${week}`],
     }

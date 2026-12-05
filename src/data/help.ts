@@ -496,6 +496,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         blocks: [
           'Nicht jedes Gewicht ist verfügbar: Kurzhanteln gehen vielleicht in 2-kg-Schritten, Maschinen in festen Stufen. Damit die App nur Gewichte vorschlägt, die du einstellen kannst, legst du sie fest.',
           { steps: ['Öffne **Übungen** und tippe auf die Übung.', 'Tippe im Abschnitt **Übungsspezifisch** bei **Gerätegewichte** auf **Ändern**.', 'Lege einen oder mehrere Bereiche fest: **Bereichsanfang**, **Bereichsende** und **Schrittweite**. Optional ergänzt du eine Mikro-Stufe (z. B. ein kleines Zusatzgewicht an der Maschine).', 'Tippe auf **Speichern**.'] },
+          'Ohne eigene Einstellung rechnet die App an Maschinen und am Kabelzug in 5-kg-Schritten. Den Standard änderst du unter **Mehr** › **Workouts** › **Gerätegewichte**.',
           'Die Werte erscheinen mit zwei Nachkommastellen. Die Progression rundet auf die nächste verfügbare Stufe. Ist der nächste Sprung für die Wiederholungen zu groß, steigen erst die Wiederholungen über die Obergrenze (**Bereich erweitern**, einstellbar unter **Mehr** › **Workouts** › **Progression**).',
         ],
         related: ['faq-weiter-wdh'],
@@ -723,7 +724,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         title: 'Wie werden Folgesätze angepasst?',
         blocks: [
           'Hakst du einen Satz ab, der deutlich vom Plan abweicht (mehr als 1 RIR), passt die App die restlichen Sätze an, damit sie wieder zu deiner Tagesform passen. Gewicht und Wiederholungen werden aus dem Satz umgerechnet, mit einem kleinen Abzug je Satz für die Ermüdung.',
-          'Das Gewicht ändert sich höchstens einmal, spätere Sätze verlieren dann nur Wiederholungen. Hast du eine Zeile von Hand geändert, bleibt sie, wie du sie eingegeben hast.',
+          'Nimmst du ein anderes Gewicht als vorgeschlagen, übernehmen die offenen Sätze dein Gewicht, und die Wiederholungen werden dazu berechnet.',
+          'Sonst ändert sich das Gewicht höchstens einmal, spätere Sätze verlieren dann nur Wiederholungen. Hast du eine Zeile von Hand geändert, bleibt sie, wie du sie eingegeben hast.',
         ],
       },
       {

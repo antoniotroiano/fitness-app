@@ -463,6 +463,8 @@ export const ADAPT_DEAD_ZONE = 0.035
  * Aus dem Trainingsverlauf des Nutzers (222 Satzpaare, gleiches Gewicht): Median 1, Mittel 1,15.
  */
 export const FATIGUE_REPS = 1
+/** Abweichungen darunter sind Rundung der Anzeige (0,1 kg/lb), kein selbst gewähltes Gewicht */
+const WEIGHT_CHANGE_EPS = 0.1
 /** Maximale Gewichtsänderung beim Kalibrieren (erster Satz einer Übung ohne Verlauf) */
 const CALIBRATION_JUMP = 0.2
 
@@ -475,7 +477,8 @@ export interface DoneSet {
 
 /**
  * Gewicht und Wdh. der noch offenen Folgesätze (`nexts`, in Reihenfolge) nach einem abgehakten Satz.
- * Lief der Satz wie geplant (±1 RIR ist normale Schätzungenauigkeit), bleibt der Plan (alle null).
+ * Wurde ein anderes Gewicht als geplant genutzt, übernehmen alle Folgesätze dieses Gewicht (nur die Wdh. ändern sich).
+ * Sonst: Lief der Satz wie geplant (±1 RIR ist normale Schätzungenauigkeit), bleibt der Plan (alle null).
  * Sonst wird aus dem abgehakten Satz (Epley) gerechnet, mit Ermüdung (`FATIGUE_REPS` je Satz Abstand) und dem
  * Ziel-RIR jedes Satzes. Das Gewicht wird einmal für den nächsten Satz gewählt: das geplante bleibt, solange die
  * Wdh. im Zielbereich liegen (eine darunter ist erlaubt), sonst stufenweise angepasst, höchstens ±10 % (beim
@@ -508,7 +511,9 @@ function adaptTotal(
   const none = nexts.map(() => null)
   if (done.weight <= 0 || done.reps <= 0 || nexts.length === 0) return none
   const calibrating = done.planWeight == null
-  if (!calibrating && done.planReps > 0) {
+  // Anderes Gewicht als geplant: die Folgesätze übernehmen es, nur die Wdh. werden neu gerechnet
+  const changed = !calibrating && Math.abs(done.weight - (done.planWeight as number)) > WEIGHT_CHANGE_EPS
+  if (!calibrating && !changed && done.planReps > 0) {
     const ratio = e1rm(done.weight, done.reps, done.rir) / e1rm(done.planWeight as number, done.planReps, done.planRir)
     if (Math.abs(ratio - 1) <= ADAPT_DEAD_ZONE) return none
   }
@@ -519,6 +524,8 @@ function adaptTotal(
   const epleyRm = done.weight * (1 + doneEff / 30)
   const effAt = (w: number) => (w === done.weight ? doneEff : Math.max(1, (epleyRm / w - 1) * 30))
   const repsAt = (w: number, gap: number, rir: number) => Math.floor(effAt(w) - FATIGUE_REPS * gap + 1e-9) - rir
+  // Ohne Deckel auf den Bereich: bei selbst gewähltem Gewicht zeigen die Wdh., was damit wirklich zu erwarten ist
+  if (changed) return nexts.map((n, k) => ({ weight: done.weight, reps: Math.max(1, repsAt(done.weight, k + 1, n.rir)) }))
   const base = snap(calibrating ? done.weight : (nexts[0].planWeight ?? done.weight))
   const jump = calibrating ? CALIBRATION_JUMP : MAX_JUMP
   const floorW = Math.max(lowest, base * (1 - jump))

@@ -73,6 +73,15 @@ export function weekSlots(days: number): (number | 'rest')[] {
   return SLOT_PATTERN[Math.min(6, Math.max(1, days))] ?? [0, 'rest', 'rest', 'rest', 'rest', 'rest', 'rest']
 }
 
+/**
+ * Isolationsübungen (Basissätze, Spitzenwochen erhöhen weiterhin): Standard 2, ausnahmsweise 3 (Fokus "Höher" oder
+ * Wochenziel sonst nicht erreicht). Eigene Faustregel, keine Studie vergleicht 2 mit 3 Sätzen.
+ */
+export const ISOLATION_SETS = 2
+export const ISOLATION_MAX_SETS = 3
+/** Für den dritten Satz: höchstens so viele (anteilige) Sätze je Muskel und Training (grober Richtwert, Remmert-Vorabdruck) */
+export const MUSCLE_SESSION_LIMIT = 11
+
 export const SESSION_SET_CAP: Record<TimeBudget, number> = {
   u20: 6, '20-40': 12, '40-60': 18, '60-90': 24, '90-120': 30, o120: 36,
 }
@@ -275,17 +284,20 @@ export function generate(config: ProgramConfig, exercises: Exercise[]): Generate
 
   /** Platziert Übungen für einen Muskel; gibt die tatsächlich platzierten Sätze zurück (0 = passt nicht ins Budget). */
   const place = (d: DayState, m: MuscleId, want: number): number => {
-    // Mindestens 3 Sätze für Verbundübungen, 2 für Isolation; ab 5 Sätzen zwei Übungen
+    // Mindestens 3 Sätze für Verbundübungen, 2 (bei Fokus bis 3) für Isolation; ab 5 Sätzen zwei Übungen
     const lead = pickExercises(pool, m, 1, d.used, d.index)[0]
     if (!lead) return 0
     const min = lead.compound ? compoundMin : 2
     for (let sets = Math.max(want, min); sets >= min; sets--) {
       const chosen = pickExercises(pool, m, sets >= 5 ? 2 : 1, d.used, d.index)
       if (!chosen.length) return 0
-      const split = chosen.length === 2 ? [Math.ceil(sets / 2), Math.floor(sets / 2)] : [sets]
+      const even = chosen.length === 2 ? [Math.ceil(sets / 2), Math.floor(sets / 2)] : [sets]
+      const third = config.focus[m] === 'high' && (d.credit[m] ?? 0) + sets <= MUSCLE_SESSION_LIMIT
+      const split = even.map((x, i) => (chosen[i].compound ? x : Math.min(x, third ? ISOLATION_MAX_SETS : ISOLATION_SETS)))
       if (split.reduce((a, x) => a + peakCost(x), 0) > d.remaining) continue
       chosen.forEach((ex, i) => add(d, ex, split[i], m))
-      return sets
+      // Nur die wirklich platzierten Sätze: was der Deckel abschneidet, bleibt für andere Tage offen
+      return split.reduce((a, x) => a + x, 0)
     }
     return 0
   }
@@ -345,6 +357,22 @@ export function generate(config: ProgramConfig, exercises: Exercise[]): Generate
 
   // 3. Sicherheitsnetz, falls oben nichts davon platziert wurde
   ensureDirect()
+
+  // 4. Dritter Satz für Isolationsübungen, wenn Fokus "Höher" oder das Wochenziel noch nicht erreicht ist und Zeit bleibt
+  const weekCredit = (m: MuscleId) => states.reduce((a, d) => a + (d.credit[m] ?? 0), 0)
+  const slots = states.flatMap((d) => d.planned.map((p) => ({ d, p, ex: byId.get(p.exerciseId)! })))
+    .filter(({ p, ex }) => !ex.compound && p.sets === ISOLATION_SETS)
+    .sort((a, b) => Number(config.focus[b.ex.primary[0]] === 'high') - Number(config.focus[a.ex.primary[0]] === 'high'))
+  for (const { d, p, ex } of slots) {
+    const m = ex.primary[0]
+    if (config.focus[m] !== 'high' && weekCredit(m) >= weeklyTarget(config, m)) continue
+    const cost = peakCost(ISOLATION_MAX_SETS) - peakCost(ISOLATION_SETS)
+    if (d.remaining < cost || (d.credit[m] ?? 0) + 1 > MUSCLE_SESSION_LIMIT) continue
+    p.sets = ISOLATION_MAX_SETS
+    d.remaining -= cost
+    ex.primary.forEach((x) => { d.credit[x] = (d.credit[x] ?? 0) + 1 })
+    ex.secondary.forEach((x) => { d.credit[x] = (d.credit[x] ?? 0) + SECONDARY_WEIGHT })
+  }
 
   const days: WorkoutDay[] = states.map((d) => {
     const nameIndex = types.slice(0, d.index + 1).filter((t) => t === d.type).length

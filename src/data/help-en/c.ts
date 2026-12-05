@@ -177,7 +177,8 @@ export const EN_C: Record<string, HelpTr> = {
     title: 'How are following sets adjusted?',
     blocks: [
       'If you check off a set that clearly deviates from the plan (more than 1 RIR), the app adjusts the remaining sets so they fit how you feel today. Weight and reps are converted from that set, with a small deduction per set for fatigue.',
-      'The weight changes at most once, later sets then only lose reps. If you changed a row by hand, it stays as you entered it.',
+      'If you use a different weight than suggested, the open sets take over your weight and the reps are calculated to match.',
+      'Otherwise the weight changes at most once, later sets then only lose reps. If you changed a row by hand, it stays as you entered it.',
     ],
   },
   'faq-deload': {

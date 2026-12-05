@@ -349,7 +349,7 @@ export default function WorkoutPreview({ param: paramProp, embedded }: { param?:
           if (!editView || editIdx === null) return { sets: 0, repMin: 0, repMax: 0, rir: 0, perSet: [] }
           const base = { ...editView.pe, weeks: undefined }
           const tg = exerciseTargets(base, plan, editIdx, isRepless(editView.ex.metric), editView.ex.compound)
-          const n = plannedSets(base, plan)
+          const n = plannedSets(base, plan, editView.ex.compound)
           return { sets: n, repMin: tg.range.min, repMax: tg.range.max, rir: tg.rir, perSet: Array.from({ length: n }, (_, i) => ({ repMin: tg.range.min, repMax: tg.range.max, rir: setRir(tg.rir, i, n, !!editView.ex.compound, !!settings.hardSetFirst) })) }
         })()}
         scopes={[{ key: `w${curWeek}`, label: t('Nur diese Woche') }, ...(program.config && plan.blockPos != null ? [{ key: `b${plan.blockPos}`, label: t('In jedem Block') }] : [])]}

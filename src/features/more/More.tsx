@@ -302,6 +302,19 @@ export function WorkoutSettingsPage() {
         <SwitchRow icon="repLinear" label={t('Bereich erweitern')} desc={t('Ist die nächste Gewichtsstufe zu groß, steigen erst die Wdh. über die Obergrenze, statt mit zu wenig Wdh. zu springen.')}
           checked={s.expandRange} onChange={(v) => update({ expandRange: v })} />
       </Section>
+      {s.weightUnit === 'kg' && (
+        <Section title={t('Gerätegewichte')} help="uebungen-geraetestufen">
+          {([['machineStep', t('Schritte an Maschinen')], ['cableStep', t('Schritte am Kabelzug')]] as const).map(([key, label]) => (
+            <div key={key} className="py-3.5 space-y-2">
+              <span className="block text-sm font-medium">{label}</span>
+              <div className="flex gap-2 flex-wrap">
+                {[2.5, 5, 10].map((w) => <Chip key={w} active={s[key] === w} onClick={() => update({ [key]: w })}>{fmtKgIn(w, 'kg')}</Chip>)}
+              </div>
+            </div>
+          ))}
+          <p className="py-3 text-xs text-muted">{t('Gilt für Übungen ohne eigene Gerätegewichte. Abweichende Geräte stellst du in der jeweiligen Übung ein.')}</p>
+        </Section>
+      )}
       <Section title={t('Langhantel')}>
         <div className="py-3.5 space-y-2">
           <span className="block text-sm font-medium">{t('Stange')}</span>

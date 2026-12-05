@@ -1,4 +1,4 @@
-import type { ScaleSegment, WeightScale } from '../types'
+import type { Equipment, ScaleSegment, Settings, WeightScale } from '../types'
 
 /**
  * Verfügbare Gewichte eines Geräts (kg). Reine Funktionen: Vorschläge der Progression werden auf diese Stufen
@@ -112,4 +112,20 @@ export function scaleFromSegments(segments: ScaleSegment[], micro = 0): WeightSc
     })
   }
   return { kind: 'list', weights: normalizeWeights(out), segments: valid.map((s) => ({ ...s })), ...(micro > 0 ? { micro } : {}) }
+}
+
+/** Obergrenze der Standard-Skala (kg): so hoch, dass sie kein Gerät beschneidet */
+const DEFAULT_SCALE_MAX = 1000
+
+/**
+ * Gültige Gerätegewichte einer Übung: eigene Einstellung, sonst bei Maschine und Kabelzug die globale Schrittweite.
+ * In lb gilt die globale kg-Schrittweite nicht (dort bleibt der lb-Schritt des Equipments).
+ */
+export function scaleFor(
+  equipment: Equipment, own: WeightScale | undefined, s: Partial<Pick<Settings, 'machineStep' | 'cableStep' | 'weightUnit'>>,
+): WeightScale | undefined {
+  if (own) return own
+  if (s.weightUnit === 'lb') return undefined
+  const step = equipment === 'machine' ? s.machineStep : equipment === 'cable' ? s.cableStep : undefined
+  return step && step > 0 ? { kind: 'range', min: step, max: DEFAULT_SCALE_MAX, step } : undefined
 }

@@ -20,6 +20,7 @@ import { usesBodyweight } from '../../engine/bodyweight'
 import type { PlannedView } from '../../engine/plannedDay'
 import { deloadSessionOf, plannedDay } from '../../engine/plannedDay'
 import { loadSteps } from '../../engine/progression'
+import { scaleFor } from '../../engine/weightScale'
 import { adaptFollowingRows, buildSession, collectExercises, daysWithKept, weekStateAfterFinish } from '../../engine/loggerCore'
 import { MYO_REST_SEC, nextSegment } from '../../engine/setTypes'
 import { removeFromDay, replaceInDay, swapEntry } from '../../engine/dayEdit'
@@ -286,7 +287,7 @@ export default function Logger() {
 
   /** Folgesätze nach einem abgehakten Satz neu berechnen (`engine/loggerCore.ts`) */
   const adaptFollowing = (rs: Row[], doneRow: Row): Row[] => adaptFollowingRows(rs, doneRow, {
-    ex: current.ex, wl, range: current.range, scale: overrides[current.pe.exerciseId]?.weightScale, bodyLoad: current.bodyLoad,
+    ex: current.ex, wl, range: current.range, scale: scaleFor(current.ex.equipment, overrides[current.pe.exerciseId]?.weightScale, settings), bodyLoad: current.bodyLoad,
   })
 
   /**
@@ -398,7 +399,7 @@ export default function Logger() {
     if (t === 'failure') { typed({ type: 'work', failure: true, rir: '0' }); return }
     // Drop/Myo: neues Segment hinter dem Satz bzw. hinter seinem letzten Segment
     const kind = t === 'addSegment' ? (row.type === 'myo' ? 'myo' : 'drop') : t
-    const { snap } = loadSteps(current.ex.equipment, wl, overrides[current.pe.exerciseId]?.weightScale)
+    const { snap } = loadSteps(current.ex.equipment, wl, scaleFor(current.ex.equipment, overrides[current.pe.exerciseId]?.weightScale, settings))
     setRows(current.pe.exerciseId, (rs) => {
       let end = rs.findIndex((r) => r.id === row.id)
       if (end < 0) return rs
@@ -512,7 +513,7 @@ export default function Logger() {
   const firstWork = rows.find((r) => r.type === 'work')
   const workKg = firstWork && num(firstWork.weight) > 0 ? displayToKg(num(firstWork.weight), wl) : current.sug.weight
   const regenWarmups = (v: PlannedView, mode: 'smart' | 'scheme' | 'none', scheme: WarmupStep[]) => {
-    const sets = resolveWarmup({ mode, scheme, ctx: v.warmupCtx, workWeight: workKg, unit: wl })
+    const sets = resolveWarmup({ mode, scheme, ctx: v.warmupCtx, workWeight: workKg, unit: wl, scale: scaleFor(v.ex.equipment, overrides[v.pe.exerciseId]?.weightScale, settings) })
     setRows(v.pe.exerciseId, (rs) => {
       const keep = rs.filter((r) => r.type === 'work' || r.done)
       const keptWarm = keep.filter((r) => r.type === 'warmup')
@@ -720,7 +721,7 @@ export default function Logger() {
       <ExerciseInfoSheet ex={current.ex} open={infoOpen} onClose={() => setInfoOpen(false)} />
 
       <WarmupSheet open={warmupOpen} onClose={() => setWarmupOpen(false)} mode={modeNow} smart={smart} scheme={schemeSteps}
-        hasOverride={!!ov?.warmupScheme} workWeight={workKg} equipment={current.ex.equipment} unit={wl} scale={ov?.weightScale}
+        hasOverride={!!ov?.warmupScheme} workWeight={workKg} equipment={current.ex.equipment} unit={wl} scale={scaleFor(current.ex.equipment, ov?.weightScale, settings)}
         onMode={pickWarmupMode} onScheme={editScheme} onResetScheme={resetScheme} />
 
       <NoteSheet open={noteScope !== null} onClose={() => setNoteScope(null)} ex={current.ex}

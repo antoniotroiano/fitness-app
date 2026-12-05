@@ -254,6 +254,9 @@ export interface Settings {
   prefillMode: 'suggestion' | 'last'
   /** Scheibenrechner: Gewicht der Langhantelstange und verfügbare Scheiben (kg) */
   barWeight: number
+  /** Standard-Schrittweite (kg) für Geräte ohne eigene Gerätegewichte: Maschine und Kabelzug */
+  machineStep: number
+  cableStep: number
   plates: number[]
 }
 

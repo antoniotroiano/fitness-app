@@ -192,6 +192,7 @@ export const EN_B: Record<string, HelpTr> = {
     blocks: [
       'Not every weight is available: dumbbells may go up in 2 kg steps, machines in fixed stacks. So that the app only suggests weights you can set, you define them.',
       { steps: ['Open **Exercises** and tap the exercise.', 'In the **Exercise-specific** section tap **Edit** next to **Machine weights**.', 'Define one or more ranges: **Range start**, **Range end** and **Step size**. Optionally add a micro step (e.g. a small add-on weight on the machine).', 'Tap **Save**.'] },
+      'Without your own setting, the app uses 5 kg steps on machines and cables. Change the default under **More** › **Workouts** › **Machine weights**.',
       'The values appear with two decimals. Progression rounds to the next available step. If the next jump is too big for the reps, the reps rise above the upper bound first (**Extend range**, adjustable under **More** › **Workouts** › **Progression**).',
     ],
   },
