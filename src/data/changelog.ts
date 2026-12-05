@@ -8,6 +8,15 @@ export type ChangelogEntry = { version: string; date: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.2.1', date: '2026-12-05',
+    items: [
+      'Folgesätze übernehmen jetzt dein Gewicht, wenn du ein anderes als vorgeschlagen nimmst.',
+      'Maschinen und Kabelzug rechnen standardmäßig in 5-kg-Schritten, einstellbar unter Mehr › Workouts.',
+      'Isolationsübungen haben meist 2 und höchstens 3 Sätze.',
+      'Neu berechnete Aufwärmsätze halten sich an deine Gerätegewichte.',
+    ],
+  },
+  {
     version: '0.2.0', date: '2026-11-24',
     items: [
       'Die App heißt jetzt TRAINRATE: WORKOUT.',

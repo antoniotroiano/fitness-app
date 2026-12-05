@@ -185,6 +185,7 @@ export const EN: Record<string, string> = {
   'Neue Version verfügbar': 'New version available', 'Deine Daten bleiben erhalten.': 'Your data is kept.', 'Aktualisieren': 'Update',
   'Das ist neu': "What's new", 'Verstanden': 'Got it',
   'Erste veröffentlichte Version.': 'First released version.',
+  'Folgesätze übernehmen jetzt dein Gewicht, wenn du ein anderes als vorgeschlagen nimmst.': 'Following sets now take over your weight if you use a different one than suggested.', 'Maschinen und Kabelzug rechnen standardmäßig in 5-kg-Schritten, einstellbar unter Mehr › Workouts.': 'Machines and cables now use 5 kg steps by default, adjustable under More › Workouts.', 'Isolationsübungen haben meist 2 und höchstens 3 Sätze.': 'Isolation exercises usually have 2 sets and at most 3.', 'Neu berechnete Aufwärmsätze halten sich an deine Gerätegewichte.': 'Recalculated warm-up sets now follow your machine weights.',
   'Die App heißt jetzt TRAINRATE: WORKOUT.': 'The app is now called TRAINRATE: WORKOUT.', 'Neues App-Icon und neues Favicon.': 'New app icon and favicon.',
   'Hinweis bei neuer Version: Die App aktualisiert sich auf Knopfdruck, Pläne und Daten bleiben erhalten.': 'New-version notice: the app updates with one tap, your plans and data are kept.',
   'Erst ein Backup erstellen': 'Create a backup first', 'About': 'About', 'Version': 'Version',
